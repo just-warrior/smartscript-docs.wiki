@@ -394,8 +394,7 @@ We are actively working on the following features for upcoming releases:
 
 ## Support
 
-- **Issues & Feature Requests:** [Project repository](https://github.com/) *(link to be added)*
-- **Email:** *(to be added)*
+- **Email:** *wjdals9058@gmail.com*
 - **Atlassian Community:** Tag posts with `#smartscript-jira`
 
 ---
