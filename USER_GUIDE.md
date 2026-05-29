@@ -1,402 +1,223 @@
 # SmartScript for Jira — User Guide
 
-> A modern, template-driven scripting plugin for Jira Cloud.
-> Bring your Jira automation to life with a VS Code-grade editor, no-code templates, and full execution logs — without ever touching Groovy.
+**Last Updated:** May 30, 2026
 
----
+SmartScript for Jira is a Forge-native automation app for Jira Cloud. It lets Jira administrators create, test, and manage JavaScript automations with a Monaco editor, reusable templates, sandboxed execution, and execution logs.
 
-## Table of Contents
+## 1. Installation
 
-1. [Introduction](#1-introduction)
-2. [Quick Start](#2-quick-start)
-3. [Core Concepts](#3-core-concepts)
-4. [Using Templates (No-Code Path)](#4-using-templates-no-code-path)
-5. [Writing Custom Scripts (Pro-Code Path)](#5-writing-custom-scripts-pro-code-path)
-6. [Manual Run & Testing](#6-manual-run--testing)
-7. [Execution Logs](#7-execution-logs)
-8. [Activating & Deactivating Scripts](#8-activating--deactivating-scripts)
-9. [Limitations](#9-limitations)
-10. [Troubleshooting](#10-troubleshooting)
-11. [Privacy & Security](#11-privacy--security)
-12. [Roadmap](#12-roadmap)
+1. Install **SmartScript for Jira** from the Atlassian Marketplace.
+2. Approve the requested Jira scopes.
+3. Open Jira and go to **Settings → Apps → SmartScript-Jira**, or open **Apps → SmartScript** from the Jira navigation.
 
----
+Only Jira administrators can use the app. Non-admin users will see an access denied message.
 
-## 1. Introduction
+## 2. Core Concepts
 
-**SmartScript** is a Jira Cloud automation plugin built on the Atlassian Forge platform. It is designed to replace heavyweight, Groovy-based scripting tools with a lightweight, modern alternative that works for both administrators and developers.
-
-### Who It's For
-
-- **Jira Administrators** who need powerful automation but don't want to write code from scratch — use ready-made templates with simple form fields.
-- **Developers** who want to write custom logic in JavaScript with the comfort of a VS Code-grade editor (Monaco), real-time syntax checking, and instant test runs.
-
-### Key Features
-
-- **3 Built-in Killer Templates** — Auto-assign by component, auto-comment on high priority, auto-label by keyword.
-- **Monaco Editor** — The same editor that powers VS Code, embedded directly in Jira.
-- **Instant Test Run** — Try your script with a mock event before going live.
-- **Execution Logs** — See exactly what happened, when, and why.
-- **Active/Inactive Toggle** — Pause scripts without deleting them.
-- **Native Look & Feel** — Built with the Atlassian Design System.
-
----
-
-## 2. Quick Start
-
-### Installation
-
-1. Visit the Atlassian Marketplace listing for **SmartScript for Jira**.
-2. Click **Get app** and install it on your Jira Cloud site.
-3. Approve the requested permissions (read/write Jira issues and store app data).
-
-### Open the Admin Page
-
-1. Go to **Jira Settings** → **Apps** → **SmartScript-Jira**.
-2. You will see a sidebar (left) for your scripts and a main area (right) for editing.
-
-### Run Your First Template (60 seconds)
-
-1. Click **Create New Script** (top of the sidebar).
-2. Click **Load Template** in the editor header.
-3. Choose **Add Comment on High Priority** from the dropdown.
-4. Customize the comment text and click **Apply Template**.
-5. Make sure the **Active** toggle is on, then click **Save Changes**.
-6. Create a test issue in Jira with priority **Highest** — the comment appears automatically.
-
-That's it. You just deployed a working automation without writing a single line of code.
-
----
-
-## 3. Core Concepts
-
-| Concept | Definition |
+| Concept | Description |
 |---|---|
-| **Script** | A unit of automation logic. Contains JavaScript code, a trigger type, and an active/inactive flag. |
-| **Trigger** | The event that runs your script. Currently supported: `Issue Created`, `Issue Updated`, and `Manual` (run from UI only). |
-| **Template** | A pre-written script with parameter slots. Selecting a template generates code for you. |
-| **Execution Log** | A historical record of one script run. Includes timestamp, status, duration, and any console output or error. |
-| **Active / Inactive** | An on/off switch. Inactive scripts are kept but never executed by triggers. |
+| Script | A saved automation containing JavaScript code, metadata, trigger type, and active state. |
+| Trigger | The Jira or scheduled event that runs a script. |
+| Template | A prebuilt script generator with editable parameters. |
+| Manual Run | A sandbox test run from the editor using mock event data. |
+| Execution Log | A recent script run record with status, duration, issue key, and output/error details. |
 
----
+## 3. Supported Triggers
 
-## 4. Using Templates (No-Code Path)
+SmartScript currently supports:
 
-Templates are the fastest way to deploy automation — no JavaScript knowledge required.
+- **Issue Created** (`issue_created`)
+- **Issue Updated** (`issue_updated`)
+- **Issue Transitioned** (`issue_transitioned`)
+- **Attachment Added** (`attachment_added`)
+- **Scheduled Run** (`scheduled_run`)
+- **Manual** (`manual`)
 
-### Available Templates
+Jira Cloud does not reliably fire a `comment_created` Forge event for this app, so comment-created triggers are not supported.
 
-#### 4.1 Auto-assign by Component
+Scheduled scripts use a five-field UTC cron expression stored on the script. The Forge scheduled trigger runs hourly, and SmartScript checks whether each script's schedule matches the current hour.
 
-Automatically assigns newly created issues to a specific user when a chosen component is set.
+Supported cron syntax:
 
-**Parameters:**
-- **Component Name** — e.g. `Backend`
-- **Assignee Account ID** — The Atlassian Account ID of the assignee. You can find this by visiting the user's profile in Jira; the URL will contain `accountId=...`.
+- `*`
+- `*/N`
+- `N,M`
+- plain numbers
 
-**Trigger:** Issue Created
+Ranges such as `1-5` are not supported. Use `1,2,3,4,5` instead.
 
-#### 4.2 Add Comment on High Priority
+## 4. Creating a Script
 
-Posts a predefined comment whenever an issue is created with **Highest** priority.
+1. Click **Create New Script**.
+2. Enter a name and optional description.
+3. Select a trigger type.
+4. Write ES5 JavaScript in the editor or load a template.
+5. Toggle **Active** on when ready.
+6. Click **Save Changes**.
 
-**Parameters:**
-- **Comment Body** — The text to post (e.g. *"⚠️ This high-priority issue requires immediate attention."*)
+Inactive scripts are saved but skipped by live triggers. Manual Run still works for testing.
 
-**Trigger:** Issue Created
+## 5. Templates
 
-#### 4.3 Auto-label by Summary
+The app includes these built-in templates:
 
-Adds a label to any issue whose summary contains a chosen keyword.
-
-**Parameters:**
-- **Keyword to search** — e.g. `bug` (case-insensitive)
-- **Label to add** — e.g. `triaged`
-
-**Trigger:** Issue Created
-
-### Applying a Template
-
-1. With a script selected, click **Load Template**.
-2. Choose a template from the dropdown.
-3. Fill in the parameter fields.
-4. Click **Apply Template**. The editor populates with the generated code.
-5. **Click Save Changes.** Templates do not auto-save.
-
-> 💡 **Tip:** After applying a template, you can still edit the generated code by hand — useful for combining multiple template behaviors or adding extra conditions.
-
-> ⚠️ **Note on quotes in parameters:** If a parameter value contains a double quote (`"`), the generated code may break. Avoid `"` in parameter inputs, or remove it manually in the editor after applying.
-
----
-
-## 5. Writing Custom Scripts (Pro-Code Path)
-
-If templates don't cover your case, write your own logic.
-
-### Editor Basics
-
-- **Click in the editor area** to start typing.
-- **Auto-complete and syntax highlighting** are powered by Monaco (the VS Code engine).
-- **Save** with the **Save Changes** button (top right). The button is disabled when there are no unsaved changes.
-
-### Available Globals
-
-Inside a script you can use these globals only:
-
-| Global | Description |
+| Template | Trigger |
 |---|---|
-| `event` | The Jira event object. Includes `event.issue.key`, `event.issue.fields.summary`, `event.issue.fields.priority.name`, `event.issue.fields.components`, etc. |
-| `console.log(message)` | Prints to the execution log. Strings, numbers, and objects are supported. |
-| `updateIssue(key, jsonBody, callback)` | Updates an issue. `jsonBody` must be a JSON string matching Jira's REST API format. |
-| `addComment(key, plainText, callback)` | Adds a plain-text comment. Markdown/ADF is converted automatically. |
-| `setAssignee(key, accountId, callback)` | Sets the assignee. Pass an empty string to unassign. |
+| Auto-assign by Component | Issue Created |
+| Add Comment on High Priority | Issue Created |
+| Auto-label by Summary | Issue Created |
+| Comment on Done Transition | Issue Updated |
+| Transition on Attachment Upload | Attachment Added |
+| Daily Overdue Issue Alert | Scheduled Run |
+| Alert on Unassigned Issue | Issue Updated |
+| Alert on Priority Change | Issue Updated |
+| Comment on Work Started | Issue Updated |
+| Stale Issue Nudge | Scheduled Run |
 
-> Built-in browser APIs (`fetch`, `XMLHttpRequest`), Node.js modules (`require`, `import`), and timers (`setTimeout`) are **not available** in the sandbox.
+To use a template:
 
-### ⚠️ Code Style Constraints (ES5 Only)
+1. Select or create a script.
+2. Click **Load Template**.
+3. Choose a template.
+4. Fill in the parameters.
+5. Click **Apply Template**.
+6. Review the generated code and click **Save Changes**.
 
-The script sandbox only supports ECMAScript 5. **Modern JavaScript will throw a SyntaxError.**
+Template parameters are inserted into JavaScript string literals. Avoid storing secrets or sensitive data in template fields.
 
-| ❌ Don't use | ✅ Use instead |
+## 6. Writing Custom Scripts
+
+Scripts run in an ES5-only JavaScript sandbox. Use `var`, traditional `function` callbacks, string concatenation, and simple loops.
+
+Avoid:
+
+- `const` / `let`
+- arrow functions
+- template literals
+- `async` / `await`
+- `Promise`
+- `import` / `require`
+- `fetch`, `XMLHttpRequest`, timers, filesystem access, or arbitrary network calls
+
+## 7. Available Globals
+
+Scripts can access only the following globals:
+
+| Global | Signature / usage |
 |---|---|
-| `const`, `let` | `var` |
-| `() => { ... }` (arrow function) | `function () { ... }` |
-| `` `Hello, ${name}` `` (template literal) | `"Hello, " + name` |
-| `async` / `await` / `Promise` | Callback pattern (the helpers above are async via callback) |
-| `Object.assign(...)` (works), `Array.includes(...)` (may fail) | Use `for` loops and `indexOf` for safety |
+| `event` | Forge event or scheduled/mock event payload. |
+| `console.log` | `console.log(value)` writes to execution logs. |
+| `getIssue` | `getIssue(key, callback)` |
+| `updateIssue` | `updateIssue(key, jsonBody, callback)` |
+| `addComment` | `addComment(key, text, callback)` |
+| `setAssignee` | `setAssignee(key, accountIdOrEmail, callback)` |
+| `transitionIssue` | `transitionIssue(key, transitionId, callback)` |
+| `createSubtask` | `createSubtask(parentKey, dataJson, callback)` |
+| `getUser` | `getUser(accountId, callback)` |
+| `addWatcher` | `addWatcher(key, accountId, callback)` |
+| `linkIssues` | `linkIssues(inwardKey, outwardKey, linkType, callback)` |
+| `searchIssues` | `searchIssues(jql, callback)` |
 
-### Example: Custom Auto-Assign with Multiple Conditions
+Callbacks return an object such as `{ status: 200 }` on success or `{ error: "message" }` on failure. `searchIssues` returns up to 50 matching issues.
 
-```javascript
-/**
- * Assign issues with specific labels to specific users.
- */
-var issue = event.issue;
-var labels = (issue.fields && issue.fields.labels) || [];
-
-var assigneeMap = {
-    "frontend": "557058:abc-account-id-1",
-    "backend":  "557058:abc-account-id-2",
-    "design":   "557058:abc-account-id-3"
-};
-
-for (var i = 0; i < labels.length; i++) {
-    var target = assigneeMap[labels[i]];
-    if (target) {
-        console.log("Matched label: " + labels[i]);
-        setAssignee(issue.key, target, function (res) {
-            console.log("Assignment status: " + res.status);
-        });
-        break;
-    }
-}
-```
-
-### Example: Conditional Comment
+## 8. Example Script
 
 ```javascript
 var issue = event.issue;
-var summary = issue.fields ? issue.fields.summary : "";
+var priority = issue.fields && issue.fields.priority ? issue.fields.priority.name : "";
 
-if (summary.toLowerCase().indexOf("urgent") !== -1) {
-    addComment(issue.key, "Auto-flagged as urgent. Please respond within 2 hours.", function (res) {
-        console.log("Comment posted: " + res.status);
+if (priority === "Highest") {
+    addComment(issue.key, "This issue needs immediate attention.", function(res) {
+        console.log("Comment result: " + res.status);
     });
 }
 ```
 
----
+## 9. Manual Run and Sandbox Testing
 
-## 6. Manual Run & Testing
+Click **Run** to execute the current script in a mock sandbox. SmartScript injects mock event data based on the selected trigger type, such as issue-created, issue-updated, issue-transitioned, attachment-added, scheduled, or manual test data.
 
-The **▶ Run** button executes your script in a **mock environment** so you can test logic before going live.
+In sandbox mode:
 
-### What Mock Mode Does
+- Jira helper functions do not modify real Jira data.
+- Helper functions log mock API calls and return successful mock responses.
+- Results and `console.log` output appear in the execution result panel.
 
-- A fake event is injected: `{ eventType: 'manual_test', issue: { key: 'TEST-123', id: '10000' } }`.
-- Helper functions (`updateIssue`, `addComment`, `setAssignee`) **do not call Jira**. They return `{ status: 200, mock: true }` and log a message.
-- The script's return value and all `console.log` output are shown in the result panel below the editor.
+Manual Run is useful for syntax and control-flow checks. Always test important automations on a non-production Jira project before enabling them broadly.
 
-### How to Use It
+## 10. Execution Logs
 
-1. Write or load a script.
-2. Click **▶ Run**.
-3. The result panel appears at the bottom of the editor:
-   - **Green** = Success. Shows the return value.
-   - **Red** = Error. Shows the error message.
-   - **Black box** = Captured `console.log` output (always shown when present).
-4. Click **Close** to dismiss the panel.
+Open the **Execution Logs** tab to view recent script runs.
 
-> 💡 Mock mode is the right tool for verifying syntax, control flow, and basic logic. To verify real Jira behavior, set the trigger to **Issue Created** or **Issue Updated**, save, and create a test issue.
+Logs include:
 
----
+- Time
+- Script name
+- Trigger type
+- Issue key when applicable
+- Success or error status
+- Duration
+- Result, error, or `console.log` output
 
-## 7. Execution Logs
+Logs are capped to the most recent 50 records. Use **Clear All** to delete current logs.
 
-Click the **Execution Logs** tab (top of the editor area) to view your last 50 script runs.
+## 11. Permissions
 
-### Log Fields
+SmartScript requests these Atlassian scopes:
 
-| Field | Description |
+| Scope | Purpose |
 |---|---|
-| **Time** | When the script ran (local time). |
-| **Script** | The script's display name. |
-| **Issue** | The Jira issue key that triggered the run. |
-| **Status** | `Success` (green) or `Error` (red). |
-| **Duration** | Total execution time in milliseconds. |
-| **Result/Error** | The captured `console.log` output (success) or error message (failure). Hover for full text. |
+| `read:jira-work` | Read issue data for triggers and helper functions. |
+| `write:jira-work` | Update issues, add comments, transition issues, create subtasks, add watchers, and link issues. |
+| `read:jira-user` | Resolve or read Jira user details for assignment-related helpers. |
+| `storage:app` | Store scripts and execution logs in Forge storage. |
 
-### Actions
+## 12. Privacy and Security
 
-- **Refresh** — Reload the latest logs.
-- **Clear All** — Permanently delete all execution logs.
+- The app is hosted on Atlassian Forge.
+- JMC Labs does not operate external app servers or databases for SmartScript.
+- The app does not use Google Analytics, Segment, Mixpanel, Sentry, or similar third-party tracking tools.
+- Scripts and logs are stored in Forge storage.
+- Logs may contain Jira data if your scripts write such data with `console.log`.
+- Do not store passwords, Personal Access Tokens, API keys, or shared secrets in scripts or logs.
 
-> 📌 Logs are limited to the most recent 50 runs. Older logs are deleted automatically.
+## 13. Limitations
 
----
+- Scripts must be ES5-compatible.
+- Long-running scripts are constrained by Forge function runtime limits.
+- Scheduled checks run hourly.
+- Execution logs retain only the most recent 50 records.
+- Comment-created triggers are not supported.
+- The app does not provide arbitrary outbound HTTP access from user scripts.
 
-## 8. Activating & Deactivating Scripts
+## 14. Troubleshooting
 
-Use the **Active** toggle in the script editor header to enable or disable a script without deleting it.
+### Script does not run
 
-| State | Behavior |
-|---|---|
-| **Active** (green badge) | The script will run when its trigger fires. |
-| **Inactive** (gray badge) | The script is preserved but skipped by all triggers. **▶ Run still works** for testing. |
+- Confirm the script is Active.
+- Confirm the selected trigger matches the Jira event.
+- Confirm the app has been upgraded after any scope or manifest changes.
+- Check the Execution Logs tab.
 
-> 💡 **Best practice:** Deactivate scripts during maintenance windows or when you suspect a script is misbehaving — it's reversible and faster than deleting.
+### SyntaxError
 
----
+The script likely uses modern JavaScript. Replace `let`, `const`, arrow functions, template literals, `async`, or `await` with ES5-compatible syntax.
 
-## 9. Limitations
+### Jira API helper returns 400
 
-Please be aware of these constraints when designing your automation:
+The request body or transition ID is probably invalid for that Jira project. Check the Jira REST API shape and project workflow configuration.
 
-### Runtime Limits
+### Jira API helper returns 401 or 403
 
-- **25-second execution timeout** per Forge function call (Atlassian platform limit). Long-running scripts will be terminated.
-- **Scripts run sequentially.** If multiple scripts are active for the same trigger, they execute one after another. Total time = sum of all script times.
-- **50-log retention.** Older logs are automatically purged.
+The app or acting context lacks permission for the action. Check Jira permissions, app scopes, issue security, and whether the site admin approved the latest app version.
 
-### Trigger Coverage (V1.0)
+### Manual Run succeeds but live execution fails
 
-Currently supported triggers:
-- ✅ Issue Created
-- ✅ Issue Updated
-- ✅ Manual (run from UI only)
+Manual Run uses mock data and does not call real Jira APIs. Test live behavior on a safe Jira project before relying on production automations.
 
-Not yet supported (planned):
-- Workflow transitions
-- Comments added
-- Attachments uploaded
-- Scheduled runs (cron)
+## 15. Support
 
-### Sandbox Constraints
+For support or security questions, contact:
 
-- ECMAScript 5 only (see [§5](#5-writing-custom-scripts-pro-code-path)).
-- No external HTTP calls outside the provided `updateIssue`, `addComment`, `setAssignee` helpers.
-- No file system access, no `require`, no `import`.
-
-### API Coverage
-
-Currently only three high-level Jira API helpers are exposed. Other endpoints (e.g., transitions, custom fields with non-trivial schemas) require manual JSON construction passed to `updateIssue`.
-
----
-
-## 10. Troubleshooting
-
-### `SyntaxError: Unexpected identifier`
-
-You used modern JavaScript (`const`, `let`, `=>`, template literals). Refactor to ES5 — see [§5](#-code-style-constraints-es5-only).
-
-### `Status: 401 / 403`
-
-The plugin lacks permission to perform the action. Check that:
-- The required scopes are granted (`write:jira-work` for issue updates).
-- The user/issue you're targeting exists.
-- The site administrator approved the latest scope changes after upgrading.
-
-### `Status: 400` on `updateIssue`
-
-The JSON body is malformed for Jira's API. Check the [Jira REST API documentation](https://developer.atlassian.com/cloud/jira/platform/rest/v3/) for the exact field structure.
-
-### Script doesn't run on issue events
-
-- Confirm the **Active** toggle is on.
-- Confirm the **Trigger** matches the event you expect (`Issue Created` does **not** fire on updates).
-- Check the **Execution Logs** tab — if there's no entry for your issue, the trigger never fired (often a permission or scope issue).
-
-### Editor doesn't appear or shows a blank screen
-
-Refresh the page. Monaco Editor occasionally fails to mount on the first load due to network conditions. If it persists, check your browser console for errors and contact support.
-
-### `▶ Run` succeeds but the live trigger fails
-
-Mock mode does not call the real Jira API, so success in mock ≠ success in production. Common causes:
-- The mock issue (`TEST-123`) has a different field shape than your real issue.
-- Your real account lacks permission for the action.
-- Account IDs hardcoded in the script are wrong (typos, deleted users).
-
----
-
-## 11. Privacy & Security
-
-### What We Store
-
-All data is stored in **Forge KV Storage**, which is hosted within your Atlassian Cloud instance. We store:
-
-- **Script definitions** — name, description, code, trigger type, active state, timestamps.
-- **Execution logs** — the most recent 50 runs, each containing the script ID, name, issue key, status, duration, and any `console.log` output.
-
-### What We Do *Not* Store or Transmit
-
-- We do **not** transmit any data to third-party servers.
-- We do **not** store user credentials, OAuth tokens, or session data.
-- We do **not** persist Jira issue contents — only the issue key and what your script logs.
-
-### Data Lifecycle
-
-- Scripts persist until you delete them.
-- Execution logs are kept for the most recent 50 runs and are then automatically deleted.
-- Uninstalling the app removes all stored data.
-
-### Permissions Requested
-
-| Scope | Why |
-|---|---|
-| `read:jira-work` | Read issue details when triggers fire. |
-| `write:jira-work` | Update issues, post comments, set assignees. |
-| `read:jira-user` | Resolve account IDs for assignee operations. |
-| `storage:app` | Persist scripts and logs. |
-
-### Sandbox Isolation
-
-User scripts run inside `js-interpreter`, a pure-JavaScript ES5 interpreter. The interpreter has no access to the host's network, filesystem, or environment. Only the four helpers (`console.log`, `updateIssue`, `addComment`, `setAssignee`) cross the boundary, and each enforces a fixed URL pattern that prevents arbitrary endpoint access.
-
----
-
-## 12. Roadmap
-
-We are actively working on the following features for upcoming releases:
-
-### V1.1 (Near-term)
-- **Git Synchronization** — Sync scripts to your GitHub/GitLab repository ("Script as Code").
-- **More Built-in Templates** — Subtask synchronization, due-date enforcement, label cleanup.
-- **Enhanced Trigger Coverage** — Workflow transitions, comments, attachments.
-
-### V2.0 (Long-term)
-- **AI-Native Authoring** — Generate scripts from plain-English prompts (BYOK: Bring Your Own Key).
-- **Type Definitions in Editor** — Full Jira REST API auto-completion via embedded `.d.ts` files.
-- **Scheduled Triggers** — Run scripts on a cron schedule.
-- **Granular Permissions** — Per-script edit/view permissions.
-
----
-
-## Support
-
-- **Email:** *wjdals9058@gmail.com*
-- **Atlassian Community:** Tag posts with `#smartscript-jira`
-
----
-
-*SmartScript for Jira — Built on Atlassian Forge. © 2026.*
+**JMC Labs**  
+Email: **wjdals9058@gmail.com**
