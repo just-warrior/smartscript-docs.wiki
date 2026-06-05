@@ -1,6 +1,6 @@
 # SmartScript for Jira — User Guide
 
-**Last Updated:** May 30, 2026
+**Last Updated:** June 4, 2026
 
 SmartScript for Jira is a Forge-native automation app for Jira Cloud. It lets Jira administrators create, test, and manage JavaScript automations with a Monaco editor, reusable templates, sandboxed execution, and execution logs.
 
@@ -8,7 +8,7 @@ SmartScript for Jira is a Forge-native automation app for Jira Cloud. It lets Ji
 
 1. Install **SmartScript for Jira** from the Atlassian Marketplace.
 2. Approve the requested Jira scopes.
-3. Open Jira and go to **Settings → Apps → SmartScript-Jira**, or open **Apps → SmartScript** from the Jira navigation.
+3. Open Jira and go to **Settings → Apps → SmartScript-Jira**.
 
 Only Jira administrators can use the app. Non-admin users will see an access denied message.
 
@@ -49,13 +49,16 @@ Ranges such as `1-5` are not supported. Use `1,2,3,4,5` instead.
 ## 4. Creating a Script
 
 1. Click **Create New Script**.
-2. Enter a name and optional description.
+2. Enter a script name.
 3. Select a trigger type.
-4. Write ES5 JavaScript in the editor or load a template.
-5. Toggle **Active** on when ready.
-6. Click **Save Changes**.
+4. Optionally enter comma-separated Jira project keys in **Project Scope**.
+5. Write ES5 JavaScript in the editor or load a template.
+6. Toggle **Active** on when ready.
+7. Click **Save Changes**.
 
 Inactive scripts are saved but skipped by live triggers. Manual Run still works for testing.
+
+For event-based scripts, **Project Scope** limits execution to the listed Jira projects. The field shows `e.g. PROJ, MYAPP (leave empty for all projects)` and the guidance `Leave empty to apply to all projects`. Leaving it empty applies the script to every project.
 
 ## 5. Templates
 
@@ -73,6 +76,16 @@ The app includes these built-in templates:
 | Alert on Priority Change | Issue Updated |
 | Comment on Work Started | Issue Updated |
 | Stale Issue Nudge | Scheduled Run |
+| Create QA Subtask on Done | Issue Transitioned |
+| Create Bug Triage Subtasks | Issue Created |
+| Create Release Checklist for High Priority | Issue Created |
+| Add Watcher by Component | Issue Created |
+| Add Watcher on Priority Escalation | Issue Updated |
+| Link Mentioned Issue from Summary | Issue Created |
+| Label Stale Bugs | Scheduled Run |
+| Transition Overdue Issues | Scheduled Run |
+| Comment on Attachment Upload | Attachment Added |
+| Add Label on Attachment Upload | Attachment Added |
 
 To use a template:
 
