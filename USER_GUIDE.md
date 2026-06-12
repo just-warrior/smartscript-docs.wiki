@@ -233,4 +233,4 @@ Manual Run uses mock data and does not call real Jira APIs. Test live behavior o
 For support or security questions, contact:
 
 **JMC Labs**  
-Email: **wjdals9058@gmail.com**
+Email: **support@jmclabs.dev**
