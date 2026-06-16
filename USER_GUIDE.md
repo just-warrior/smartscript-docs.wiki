@@ -1,6 +1,6 @@
 # SmartScript for Jira — User Guide
 
-**Last Updated:** June 4, 2026
+**Last Updated:** June 16, 2026
 
 SmartScript for Jira is a Forge-native automation app for Jira Cloud. It lets Jira administrators create, test, and manage JavaScript automations with a Monaco editor, reusable templates, sandboxed execution, and execution logs.
 
@@ -21,6 +21,8 @@ Only Jira administrators can use the app. Non-admin users will see an access den
 | Template | A prebuilt script generator with editable parameters. |
 | Manual Run | A sandbox test run from the editor using mock event data. |
 | Execution Log | A recent script run record with status, duration, issue key, and output/error details. |
+| Version History | A rollback list of previous saved script versions. |
+| Export / Import | JSON backup and restore for saved SmartScript scripts. |
 
 ## 3. Supported Triggers
 
@@ -60,7 +62,28 @@ Inactive scripts are saved but skipped by live triggers. Manual Run still works 
 
 For event-based scripts, **Project Scope** limits execution to the listed Jira projects. The field shows `e.g. PROJ, MYAPP (leave empty for all projects)` and the guidance `Leave empty to apply to all projects`. Leaving it empty applies the script to every project.
 
-## 5. Templates
+## 5. Version History, Export, and Import
+
+SmartScript keeps previous versions of a script each time you save an existing script. Open **History** from the editor header to review saved versions and restore a previous version.
+
+Version history behavior:
+
+- The most recent 5 previous versions are retained per script.
+- A version is captured when an existing script is saved.
+- Restoring a version saves it back as the current script.
+- Deleting a script also deletes its saved version history.
+
+Use **Export** to download all scripts as a JSON file. Use **Import** to upload a SmartScript JSON export into the app.
+
+Import behavior:
+
+- The import file must be valid JSON.
+- The top-level JSON value must be an array of SmartScript script objects.
+- Each script must include expected fields such as `id`, `name`, `description`, `code`, `triggerType`, `isActive`, `createdAt`, and `updatedAt`.
+- Unsupported trigger types or malformed script objects are rejected with a `Failed to import scripts (invalid file?)` message.
+- An empty array shows `No scripts found in file`.
+
+## 6. Templates
 
 The app includes these built-in templates:
 
@@ -86,6 +109,9 @@ The app includes these built-in templates:
 | Transition Overdue Issues | Scheduled Run |
 | Comment on Attachment Upload | Attachment Added |
 | Add Label on Attachment Upload | Attachment Added |
+| Link Issues Mentioned in Summary (Regex) | Issue Created |
+| Bulk Escalate Overdue Issues (JQL Loop) | Scheduled Run |
+| Generate Release Checklist (createIssue) | Manual |
 
 To use a template:
 
@@ -98,7 +124,7 @@ To use a template:
 
 Template parameters are inserted into JavaScript string literals. Avoid storing secrets or sensitive data in template fields.
 
-## 6. Writing Custom Scripts
+## 7. Writing Custom Scripts
 
 Scripts run in an ES5-only JavaScript sandbox. Use `var`, traditional `function` callbacks, string concatenation, and simple loops.
 
@@ -112,7 +138,7 @@ Avoid:
 - `import` / `require`
 - `fetch`, `XMLHttpRequest`, timers, filesystem access, or arbitrary network calls
 
-## 7. Available Globals
+## 8. Available Globals
 
 Scripts can access only the following globals:
 
@@ -126,14 +152,35 @@ Scripts can access only the following globals:
 | `setAssignee` | `setAssignee(key, accountIdOrEmail, callback)` |
 | `transitionIssue` | `transitionIssue(key, transitionId, callback)` |
 | `createSubtask` | `createSubtask(parentKey, dataJson, callback)` |
+| `createIssue` | `createIssue(projectKey, dataJson, callback)` |
 | `getUser` | `getUser(accountId, callback)` |
 | `addWatcher` | `addWatcher(key, accountId, callback)` |
 | `linkIssues` | `linkIssues(inwardKey, outwardKey, linkType, callback)` |
 | `searchIssues` | `searchIssues(jql, callback)` |
 
-Callbacks return an object such as `{ status: 200 }` on success or `{ error: "message" }` on failure. `searchIssues` returns up to 50 matching issues.
+Callbacks return an object such as `{ status: 200 }` on success or `{ error: "message" }` on failure. `createSubtask` and `createIssue` validate their JSON payload and return `{ error: "Invalid JSON: ..." }` for malformed input. `searchIssues` returns up to 50 matching issues.
 
-## 8. Example Script
+### Creating a standalone Jira issue
+
+Use `createIssue(projectKey, dataJson, callback)` to create a standalone issue in a Jira project. SmartScript adds the `project` field and defaults `issuetype` to `Task`; fields in `dataJson` can override the issue type.
+
+```javascript
+var data = JSON.stringify({
+    summary: "Follow up from automation",
+    description: "Created by SmartScript",
+    issuetype: { name: "Task" }
+});
+
+createIssue("TEST", data, function(res) {
+    if (res.error) {
+        console.log("Create failed: " + res.error);
+    } else {
+        console.log("Created issue: " + res.key);
+    }
+});
+```
+
+## 9. Example Script
 
 ```javascript
 var issue = event.issue;
@@ -146,19 +193,20 @@ if (priority === "Highest") {
 }
 ```
 
-## 9. Manual Run and Sandbox Testing
+## 10. Manual Run and Sandbox Testing
 
 Click **Run** to execute the current script in a mock sandbox. SmartScript injects mock event data based on the selected trigger type, such as issue-created, issue-updated, issue-transitioned, attachment-added, scheduled, or manual test data.
 
 In sandbox mode:
 
 - Jira helper functions do not modify real Jira data.
-- Helper functions log mock API calls and return successful mock responses.
+- Helper functions log mock API calls and return mock responses.
+- `createIssue` and `createSubtask` still validate JSON payloads in sandbox mode, so malformed JSON returns an error instead of a mock success.
 - Results and `console.log` output appear in the execution result panel.
 
 Manual Run is useful for syntax and control-flow checks. Always test important automations on a non-production Jira project before enabling them broadly.
 
-## 10. Execution Logs
+## 11. Execution Logs
 
 Open the **Execution Logs** tab to view recent script runs.
 
@@ -174,18 +222,18 @@ Logs include:
 
 Logs are capped to the most recent 50 records. Use **Clear All** to delete current logs.
 
-## 11. Permissions
+## 12. Permissions
 
 SmartScript requests these Atlassian scopes:
 
 | Scope | Purpose |
 |---|---|
 | `read:jira-work` | Read issue data for triggers and helper functions. |
-| `write:jira-work` | Update issues, add comments, transition issues, create subtasks, add watchers, and link issues. |
+| `write:jira-work` | Update issues, add comments, transition issues, create issues and subtasks, add watchers, and link issues. |
 | `read:jira-user` | Resolve or read Jira user details for assignment-related helpers. |
 | `storage:app` | Store scripts and execution logs in Forge storage. |
 
-## 12. Privacy and Security
+## 13. Privacy and Security
 
 - The app is hosted on Atlassian Forge.
 - JMC Labs does not operate external app servers or databases for SmartScript.
@@ -194,7 +242,7 @@ SmartScript requests these Atlassian scopes:
 - Logs may contain Jira data if your scripts write such data with `console.log`.
 - Do not store passwords, Personal Access Tokens, API keys, or shared secrets in scripts or logs.
 
-## 13. Limitations
+## 14. Limitations
 
 - Scripts must be ES5-compatible.
 - Long-running scripts are constrained by Forge function runtime limits.
@@ -203,7 +251,7 @@ SmartScript requests these Atlassian scopes:
 - Comment-created triggers are not supported.
 - The app does not provide arbitrary outbound HTTP access from user scripts.
 
-## 14. Troubleshooting
+## 15. Troubleshooting
 
 ### Script does not run
 
@@ -228,7 +276,11 @@ The app or acting context lacks permission for the action. Check Jira permission
 
 Manual Run uses mock data and does not call real Jira APIs. Test live behavior on a safe Jira project before relying on production automations.
 
-## 15. Support
+### Import fails
+
+SmartScript only imports valid SmartScript JSON exports. If a text file, malformed JSON file, or unrelated JSON array is selected, the app shows `Failed to import scripts (invalid file?)` and does not import partial data.
+
+## 16. Support
 
 For support or security questions, contact:
 
